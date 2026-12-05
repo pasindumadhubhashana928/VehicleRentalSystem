@@ -1,4 +1,4 @@
-
+    package Controller;
     import java.awt.Frame;
     import javax.swing.JDialog;
     import javax.swing.JOptionPane;
@@ -38,4 +38,8 @@
         private void loadCarsForRemoval() {
             // Populate the dialog's car list here.
         }
+
+    public CarController getController() {
+        return controller;
+    }
     }

@@ -1,0 +1,37 @@
+# Java build files
+*.class
+target/
+out/
+bin/
+build/
+build-*/
+output-*/
+build-input/
+dist/
+*.exe
+
+# IDE settings
+.vscode/
+.idea/
+
+# Error logs
+*.log
+hs_err_pid*
+replay_pid*
+
+# Generated files
+dependency-reduced-pom.xml
+bill*.pdf
+*.rar
+*.zip
+/if
+/jpackage
+
+# Security and private data
+.env
+.env.*
+config.properties
+Config.xml
+backups/
+maintenance/
+Reset_Admin_Password.bat

@@ -1,92 +1,21 @@
 package Controller;
-
 import Project.database;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-
+import java.sql.*;
+import javax.sql.rowset.*;
 public class CarController {
     private final database db;
-
-    public CarController(database db) {
-        this.db = db;
-        if (this.db == null || this.db.getStatement() == null) {
-            throw new IllegalArgumentException("Database connection or statement is not initialized!");
-        }
+    public CarController(Object db) {this.db=(database)db;}
+    private PreparedStatement prepare(String sql,Object... args) throws SQLException {
+        PreparedStatement p=db.getConnection().prepareStatement(sql);for(int i=0;i<args.length;i++)p.setObject(i+1,args[i]);return p;
     }
-
-    // Add new car
-    public boolean addCar(String id, String brand, String model, double pricePerDay, String status) {
-        try {
-            String query = String.format("INSERT INTO `cars` (`ID`, `Brand`, `Model`, `PricePerDay`, `Status`) VALUES ('%s', '%s', '%s', %.2f, '%s')",
-                    id, brand, model, pricePerDay, status);
-            return db.getStatement().executeUpdate(query) > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    // Remove car by ID
-    public boolean removeCar(String id) {
-        try {
-            String query = "DELETE FROM `cars` WHERE `ID` = '" + id + "'";
-            return db.getStatement().executeUpdate(query) > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    // Update car status (e.g., Available -> Rented)
-    public boolean updateCarStatus(String id, String status) {
-        try {
-            String query = "UPDATE `cars` SET `Status` = '" + status + "' WHERE `ID` = '" + id + "'";
-            return db.getStatement().executeUpdate(query) > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-    public boolean updateCar(String id, String brand, String model, double pricePerDay, String status) {
-        String cleanId = id != null ? id.trim() : "";
-        String query = String.format("UPDATE `cars` SET `Brand` = '%s', `Model` = '%s', `PricePerDay` = %.2f, `Status` = '%s' WHERE `ID` = '%s'",
-                brand.trim(), model.trim(), pricePerDay, status.trim(), cleanId);
-        
-        System.out.println("DEBUG UPDATE QUERY: " + query);
-        try {
-            int rowsAffected = db.getStatement().executeUpdate(query);
-            System.out.println("DEBUG Rows affected: " + rowsAffected);
-            return rowsAffected > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            System.err.println("DEBUG SQL Error: " + e.getMessage());
-            return false;
-        }
-    }
-
-    // Get all cars
-    public ResultSet getAllCars() {
-        try {
-            return db.getStatement().executeQuery("SELECT * FROM `cars`");
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    // Get cars by status
-    public ResultSet getCarsByStatus(String status) {
-        try {
-            return db.getStatement().executeQuery("SELECT * FROM `cars` WHERE `Status` = '" + status + "'");
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    public boolean deleteCar(String id) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'deleteCar'");
-    }
-
+    private boolean update(String sql,Object... args){try(PreparedStatement p=prepare(sql,args)){return p.executeUpdate()>0;}catch(SQLException e){throw new IllegalStateException("Vehicle update failed",e);}}
+    private ResultSet query(String sql,Object... args){try(PreparedStatement p=prepare(sql,args);ResultSet r=p.executeQuery()){CachedRowSet rows=RowSetProvider.newFactory().createCachedRowSet();rows.populate(r);return rows;}catch(SQLException e){throw new IllegalStateException("Vehicle query failed",e);}}
+    public boolean addCar(String id,String brand,String model,double price,String status){return update("INSERT INTO cars (ID,Brand,Model,PricePerDay,Status) VALUES (?,?,?,?,?)",id,brand,model,price,status);}
+    public boolean removeCar(String id){return update("DELETE FROM cars WHERE ID=?",id);}
+    public boolean deleteCar(String id){return removeCar(id);}
+    public boolean updateCarStatus(String id,String status){return update("UPDATE cars SET Status=? WHERE ID=?",status,id);}
+    public ResultSet getAllCars(){return query("SELECT * FROM cars ORDER BY ID");}
+    public ResultSet getCarsByStatus(String status){return query("SELECT * FROM cars WHERE Status=?",status);}
+    public boolean updateCar(String id,String brand,String model,double price,String status){return update("UPDATE cars SET Brand=?,Model=?,PricePerDay=?,Status=? WHERE ID=?",brand,model,price,status,id);}
+    public String generateCarId(){int max=0;try(ResultSet r=query("SELECT ID FROM cars WHERE ID LIKE 'C%'")){while(r.next())try{max=Math.max(max,Integer.parseInt(r.getString(1).replaceAll("[^0-9]","")));}catch(NumberFormatException ignored){}}catch(SQLException e){throw new IllegalStateException(e);}return String.format("C%03d",max+1);}
 }

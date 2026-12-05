@@ -1,14 +1,28 @@
 package GUI;
 
-import Controller.CarController;
-import Project.database;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Frame;
 import java.lang.reflect.Method;
 import java.sql.ResultSet;
-import java.util.List;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
+
+import Controller.CarController;
+import Project.database;
 
 public class RemoveCarDialog extends JDialog {
     private final CarController db;
@@ -16,51 +30,79 @@ public class RemoveCarDialog extends JDialog {
     private JTable carTable;
     private DefaultTableModel carModel;
 
+    private final Color COLOR_BG_DARK = LuxeTheme.NAVY;
+    private final Color COLOR_SIDEBAR = LuxeTheme.NAVY;
+    private final Color COLOR_CARD_BG = new Color(21, 32, 54);
+    private final Color COLOR_CARD_BORDER = LuxeTheme.BORDER;
+    private final Color COLOR_TEXT_LIGHT = new Color(240, 247, 255);
+    private final Color COLOR_ACCENT_RED = new Color(244, 63, 94);
+
     public RemoveCarDialog(Frame owner, CarController carController, Runnable onSuccessCallback) {
         super(owner, "Remove / Delete Vehicle", true);
         this.db = carController;
         this.onSuccessCallback = onSuccessCallback;
 
-        setSize(650, 400);
+        setSize(680, 420);
         setLocationRelativeTo(owner);
         setLayout(new BorderLayout());
+        getContentPane().setBackground(COLOR_BG_DARK);
 
         JPanel topBanner = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        topBanner.setBorder(new EmptyBorder(10, 15, 10, 15));
-        topBanner.setBackground(new Color(255, 235, 238));
-        JLabel warningLbl = new JLabel("⚠️ Select a vehicle below and click 'Delete Selected Car' to remove from database.");
-        warningLbl.setForeground(new Color(183, 28, 28));
-        warningLbl.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        topBanner.setBorder(new EmptyBorder(12, 18, 12, 18));
+        topBanner.setBackground(new Color(45, 20, 30));
+        JLabel warningLbl = new JLabel("! Select a vehicle below and click 'Delete Selected Car' to remove from database.");
+        warningLbl.setForeground(COLOR_ACCENT_RED);
+        warningLbl.setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
         topBanner.add(warningLbl);
 
         carModel = new DefaultTableModel(new String[]{"ID", "Brand", "Model", "Price/Day (Rs.)", "Status"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
+            @Override public boolean isCellEditable(int row, int column) { return false; }
         };
-        carTable = new JTable(carModel);
-        carTable.setRowHeight(28);
-        carTable.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        carTable = new CenteredTable(carModel);
+        carTable.setBackground(COLOR_CARD_BG);
+        carTable.setForeground(COLOR_TEXT_LIGHT);
+        carTable.setGridColor(COLOR_CARD_BORDER);
+        carTable.setRowHeight(38);
+        carTable.getTableHeader().setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
+        carTable.getTableHeader().setBackground(COLOR_SIDEBAR);
+        carTable.getTableHeader().setForeground(COLOR_TEXT_LIGHT);
         carTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         loadCarsForRemoval();
 
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        bottomPanel.setBorder(new EmptyBorder(10, 15, 10, 15));
-        JButton deleteBtn = new JButton("Delete Selected Car");
-        JButton closeBtn = new JButton("Close");
+        JScrollPane scrollPane = new JScrollPane(carTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(COLOR_CARD_BORDER));
+        scrollPane.getViewport().setBackground(COLOR_CARD_BG);
 
-        deleteBtn.setBackground(new Color(220, 53, 69));
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        bottomPanel.setOpaque(false);
+        bottomPanel.setBorder(new EmptyBorder(12, 18, 12, 18));
+
+        JButton deleteBtn = new JButton("Delete Selected Car");
+        deleteBtn.setBackground(COLOR_ACCENT_RED);
         deleteBtn.setForeground(Color.WHITE);
-        deleteBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        deleteBtn.setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
+        deleteBtn.setFocusPainted(false);
+        deleteBtn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        deleteBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         deleteBtn.addActionListener(e -> deleteSelectedCar());
+
+        JButton closeBtn = new JButton("Close");
+        closeBtn.setBackground(COLOR_SIDEBAR);
+        closeBtn.setForeground(COLOR_TEXT_LIGHT);
+        closeBtn.setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
+        closeBtn.setFocusPainted(false);
+        closeBtn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(COLOR_CARD_BORDER, 1),
+            BorderFactory.createEmptyBorder(7, 14, 7, 14)
+        ));
+        closeBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         closeBtn.addActionListener(e -> dispose());
 
         bottomPanel.add(deleteBtn);
         bottomPanel.add(closeBtn);
 
         add(topBanner, BorderLayout.NORTH);
-        add(new JScrollPane(carTable), BorderLayout.CENTER);
+        add(scrollPane, BorderLayout.CENTER);
         add(bottomPanel, BorderLayout.SOUTH);
     }
 
@@ -70,56 +112,29 @@ public class RemoveCarDialog extends JDialog {
 
     private void loadCarsForRemoval() {
         carModel.setRowCount(0);
-        if (db == null) {
-            JOptionPane.showMessageDialog(this, "Database connection is unavailable.", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
+        if (db == null) return;
         try {
             Object rawCars = db.getAllCars();
             if (rawCars instanceof ResultSet rs) {
                 try (rs) {
                     while (rs.next()) {
-                        String id = rs.getString(1);
-                        String brand = rs.getString(2);
-                        String model = rs.getString(3);
-                        String price = rs.getString(4);
-                        String status = rs.getString(5);
                         carModel.addRow(new Object[]{
-                            id,
-                            brand,
-                            model,
-                            "Rs. " + String.format("%.2f", Double.parseDouble(price)),
-                            status
+                            rs.getString(1),
+                            rs.getString(2),
+                            rs.getString(3),
+                            "Rs. " + String.format("%.2f", Double.parseDouble(rs.getString(4))),
+                            rs.getString(5)
                         });
                     }
                 }
-            } else if (rawCars instanceof List<?> cars) {
-                for (Object item : cars) {
-                    if (item instanceof String[] car) {
-                        carModel.addRow(new Object[]{
-                            car[0],
-                            car[1],
-                            car[2],
-                            "Rs. " + String.format("%.2f", Double.parseDouble(car[3])),
-                            car[4]
-                        });
-                    }
-                }
-            } else if (rawCars != null) {
-                JOptionPane.showMessageDialog(this, "Unexpected result type while loading cars.", "Error", JOptionPane.ERROR_MESSAGE);
             }
         } catch (Exception e) {
             e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Error loading cars: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void deleteSelectedCar() {
-        if (db == null) {
-            JOptionPane.showMessageDialog(this, "Database connection is unavailable.", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
+        if (db == null) return;
         int selectedRow = carTable.getSelectedRow();
         if (selectedRow == -1) {
             JOptionPane.showMessageDialog(this, "Please select a car to delete!", "Warning", JOptionPane.WARNING_MESSAGE);
@@ -127,69 +142,36 @@ public class RemoveCarDialog extends JDialog {
         }
 
         String carId = carModel.getValueAt(selectedRow, 0).toString();
-        String brandModel = carModel.getValueAt(selectedRow, 1).toString() + " " + carModel.getValueAt(selectedRow, 2).toString();
-
-        int confirm = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to permanently delete car: " + brandModel + " (ID: " + carId + ")?",
-                "Confirm Delete",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.ERROR_MESSAGE
-        );
+        int confirm = JOptionPane.showConfirmDialog(this, "Permanently delete car ID: " + carId + "?", "Confirm Delete", JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE);
 
         if (confirm == JOptionPane.YES_OPTION) {
             try {
-                String idText = String.valueOf(carId);
-                boolean deleted = deleteCarByReflection(idText);
-
+                boolean deleted = deleteCarByReflection(carId);
                 if (deleted) {
                     JOptionPane.showMessageDialog(this, "Car deleted successfully!");
                     loadCarsForRemoval();
-                    if (onSuccessCallback != null) {
-                        onSuccessCallback.run();
-                    }
+                    if (onSuccessCallback != null) onSuccessCallback.run();
                 } else {
-                    JOptionPane.showMessageDialog(this, "Failed to delete the selected car.", "Error", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Failed to delete car.", "Error", JOptionPane.ERROR_MESSAGE);
                 }
             } catch (Exception e) {
-                e.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Error deleting car: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
     private boolean deleteCarByReflection(String carId) throws Exception {
         Method method = findDeleteMethod();
-        if (method == null) {
-            throw new IllegalStateException("No supported delete method found in CarController.");
-        }
-
-        Object[] args;
-        Class<?>[] paramTypes = method.getParameterTypes();
-        if (paramTypes.length == 1 && paramTypes[0] == int.class) {
-            args = new Object[]{Integer.parseInt(carId)};
-        } else if (paramTypes.length == 1 && paramTypes[0] == Integer.class) {
-            args = new Object[]{Integer.valueOf(carId)};
-        } else {
-            args = new Object[]{carId};
-        }
-
-        Object result = method.invoke(db, args);
-        if (result instanceof Boolean bool) {
-            return bool;
-        }
-        return Boolean.parseBoolean(String.valueOf(result));
+        if (method == null) throw new IllegalStateException("Delete method not found.");
+        Object[] args = method.getParameterTypes()[0] == int.class ? new Object[]{Integer.parseInt(carId)} : new Object[]{carId};
+        Object res = method.invoke(db, args);
+        return res instanceof Boolean b ? b : Boolean.parseBoolean(String.valueOf(res));
     }
 
     private Method findDeleteMethod() {
-        for (String methodName : new String[]{"deleteCar", "removeCar", "deleteVehicle", "removeVehicle"}) {
-            for (Method method : CarController.class.getDeclaredMethods()) {
-                if (method.getName().equals(methodName) && method.getParameterCount() == 1) {
-                    Class<?> paramType = method.getParameterTypes()[0];
-                    if (paramType == int.class || paramType == Integer.class || paramType == String.class) {
-                        return method;
-                    }
-                }
+        for (String mName : new String[]{"deleteCar", "removeCar", "deleteVehicle", "removeVehicle"}) {
+            for (Method m : CarController.class.getDeclaredMethods()) {
+                if (m.getName().equals(mName) && m.getParameterCount() == 1) return m;
             }
         }
         return null;

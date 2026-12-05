@@ -14,14 +14,14 @@ public class RentCarDialog extends JDialog {
     private Runnable onRentSuccess;
 
     public RentCarDialog(Frame parent, Object db, String carId, double pricePerDay, Runnable onRentSuccess) {
-        super(parent, "🚗 Book / Rent Car", true);
+        super(parent, "◆ Book / Rent Car", true);
         this.db = db;
         this.onRentSuccess = onRentSuccess;
 
         setSize(420, 380);
         setLocationRelativeTo(parent);
         setLayout(new BorderLayout());
-        getContentPane().setBackground(new Color(15, 23, 42));
+        getContentPane().setBackground(LuxeTheme.NAVY);
 
         JPanel form = new JPanel(new GridLayout(6, 2, 10, 12));
         form.setOpaque(false);
@@ -49,10 +49,10 @@ public class RentCarDialog extends JDialog {
         pricePerDayField.setEditable(false);
         form.add(pricePerDayField);
 
-        JButton bookBtn = new JButton("✔️ Confirm Booking");
+        JButton bookBtn = new JButton("✓ Confirm Booking");
         bookBtn.setBackground(new Color(16, 185, 129));
         bookBtn.setForeground(Color.WHITE);
-        bookBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        bookBtn.setFont(LuxeFonts.font("Dialog", Font.BOLD, 13));
         bookBtn.setFocusPainted(false);
         bookBtn.addActionListener(e -> processBooking());
 
@@ -67,18 +67,18 @@ public class RentCarDialog extends JDialog {
 
     private JLabel createLabel(String text) {
         JLabel l = new JLabel(text);
-        l.setForeground(new Color(241, 245, 249));
-        l.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        l.setForeground(new Color(240, 247, 255));
+        l.setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
         return l;
     }
 
     private JTextField createTextField(String val) {
         JTextField tf = new JTextField(val);
-        tf.setBackground(new Color(30, 41, 59));
+        tf.setBackground(LuxeTheme.PANEL);
         tf.setForeground(Color.WHITE);
         tf.setCaretColor(Color.WHITE);
         tf.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(51, 65, 85)),
+            BorderFactory.createLineBorder(new Color(45, 65, 89)),
             BorderFactory.createEmptyBorder(6, 10, 6, 10)
         ));
         return tf;

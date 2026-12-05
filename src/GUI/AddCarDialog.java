@@ -1,68 +1,116 @@
 package GUI;
 
-import Controller.CarController;
-import java.awt.*;
-import java.util.UUID;
-import javax.swing.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 
+import Controller.CarController;
+
 public class AddCarDialog extends JDialog {
-    private final JTextField brandField, modelField, priceField;
-    private final JComboBox<String> statusCombo;
     private final CarController controller;
     private final Runnable onSuccessCallback;
+    private final JTextField brandField = createStyledTextField();
+    private final JTextField modelField = createStyledTextField();
+    private final JTextField priceField = createStyledTextField();
+    private final JComboBox<String> statusCombo = new JComboBox<>(new String[] {"Available", "Rented"});
 
-    public AddCarDialog(Frame owner, CarController controller, Runnable onSuccessCallback) {
+    private final Color COLOR_BG_DARK = LuxeTheme.NAVY;
+    private final Color COLOR_SIDEBAR = LuxeTheme.NAVY;
+    private final Color COLOR_CARD_BORDER = LuxeTheme.BORDER;
+    private final Color COLOR_TEXT_LIGHT = new Color(240, 247, 255);
+    private final Color COLOR_ACCENT_GREEN = new Color(16, 185, 129);
+
+    public AddCarDialog(JFrame owner, CarController controller, Runnable onSuccessCallback) {
         super(owner, "Add New Vehicle", true);
         this.controller = controller;
         this.onSuccessCallback = onSuccessCallback;
 
-        setSize(380, 320);
+        setSize(420, 360);
         setLocationRelativeTo(owner);
         setLayout(new BorderLayout());
+        getContentPane().setBackground(COLOR_BG_DARK);
 
-        JPanel formPanel = new JPanel(new GridLayout(4, 2, 10, 15));
-        formPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
-        formPanel.setBackground(Color.WHITE);
+        JPanel mainPanel = new JPanel(new GridLayout(4, 2, 12, 15));
+        mainPanel.setOpaque(false);
+        mainPanel.setBorder(new EmptyBorder(25, 25, 25, 25));
 
-        formPanel.add(createLabel("Brand:"));
-        brandField = new JTextField();
-        formPanel.add(brandField);
+        mainPanel.add(createLabel("Brand:"));
+        mainPanel.add(brandField);
+        mainPanel.add(createLabel("Model:"));
+        mainPanel.add(modelField);
+        mainPanel.add(createLabel("Price/Day (Rs.):"));
+        mainPanel.add(priceField);
+        mainPanel.add(createLabel("Status:"));
+        
+        statusCombo.setBackground(COLOR_SIDEBAR);
+        statusCombo.setForeground(COLOR_TEXT_LIGHT);
+        statusCombo.setFont(LuxeFonts.font("Dialog", Font.PLAIN, 13));
+        mainPanel.add(statusCombo);
 
-        formPanel.add(createLabel("Model:"));
-        modelField = new JTextField();
-        formPanel.add(modelField);
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        btnPanel.setOpaque(false);
+        btnPanel.setBorder(new EmptyBorder(0, 20, 20, 20));
 
-        formPanel.add(createLabel("Price/Day (Rs.):"));
-        priceField = new JTextField();
-        formPanel.add(priceField);
+        JButton saveButton = new JButton("Save Vehicle");
+        saveButton.setBackground(COLOR_ACCENT_GREEN);
+        saveButton.setForeground(Color.WHITE);
+        saveButton.setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
+        saveButton.setFocusPainted(false);
+        saveButton.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        saveButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        saveButton.addActionListener(event -> saveCar());
 
-        formPanel.add(createLabel("Status:"));
-        statusCombo = new JComboBox<>(new String[]{"Available", "Rented", "Maintenance"});
-        formPanel.add(statusCombo);
-
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        btnPanel.setBackground(new Color(248, 249, 250));
-        JButton saveBtn = new JButton("Save Car");
         JButton cancelBtn = new JButton("Cancel");
-
-        saveBtn.setBackground(new Color(13, 110, 253));
-        saveBtn.setForeground(Color.WHITE);
-        saveBtn.setFocusPainted(false);
-        saveBtn.addActionListener(e -> saveCar());
+        cancelBtn.setBackground(COLOR_SIDEBAR);
+        cancelBtn.setForeground(COLOR_TEXT_LIGHT);
+        cancelBtn.setFont(LuxeFonts.font("Dialog", Font.BOLD, 12));
+        cancelBtn.setFocusPainted(false);
+        cancelBtn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(COLOR_CARD_BORDER, 1),
+            BorderFactory.createEmptyBorder(7, 14, 7, 14)
+        ));
+        cancelBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         cancelBtn.addActionListener(e -> dispose());
 
         btnPanel.add(cancelBtn);
-        btnPanel.add(saveBtn);
+        btnPanel.add(saveButton);
 
-        add(formPanel, BorderLayout.CENTER);
+        add(mainPanel, BorderLayout.CENTER);
         add(btnPanel, BorderLayout.SOUTH);
     }
 
     private JLabel createLabel(String text) {
-        JLabel lbl = new JLabel(text);
-        lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        return lbl;
+        JLabel l = new JLabel(text);
+        l.setForeground(COLOR_TEXT_LIGHT);
+        l.setFont(LuxeFonts.font("Dialog", Font.BOLD, 13));
+        return l;
+    }
+
+    private JTextField createStyledTextField() {
+        JTextField tf = new JTextField();
+        tf.setBackground(COLOR_SIDEBAR);
+        tf.setForeground(COLOR_TEXT_LIGHT);
+        tf.setCaretColor(COLOR_TEXT_LIGHT);
+        tf.setFont(LuxeFonts.font("Dialog", Font.PLAIN, 13));
+        tf.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(COLOR_CARD_BORDER, 1),
+            BorderFactory.createEmptyBorder(6, 12, 6, 12)
+        ));
+        return tf;
     }
 
     private void saveCar() {
@@ -78,8 +126,7 @@ public class AddCarDialog extends JDialog {
 
         try {
             double price = Double.parseDouble(priceStr);
-            String id = "CAR-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-            
+            String id = controller.generateCarId(); 
             boolean success = controller.addCar(id, brand, model, price, status);
             if (success) {
                 JOptionPane.showMessageDialog(this, "Car added successfully! ID: " + id);
@@ -90,6 +137,12 @@ public class AddCarDialog extends JDialog {
             }
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Price must be a valid number!", "Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    public CarController getController() {
+        return controller;
     }
 }

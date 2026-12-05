@@ -61,8 +61,7 @@ public class RentController {
         // 2. දින ගණන සහ Total Price ගණනය කිරීම
         LocalDate start = LocalDate.parse(startDateStr);
         LocalDate end = LocalDate.parse(endDateStr);
-        long days = ChronoUnit.DAYS.between(start, end);
-        if (days <= 0) days = 1;
+        long days = Project.RentalRules.days(start,end,LocalDate.now());
         double totalPrice = days * pricePerDay;
 
         // 3. Database එකට save කිරීම

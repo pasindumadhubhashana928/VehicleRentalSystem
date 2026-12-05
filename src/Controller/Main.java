@@ -51,15 +51,10 @@ public class Main {
                     cpass = s.nextLine().trim();
                 }
                 
-                System.out.print("Enter Type (0 for Client, 1 for Admin): ");
-                int type = Integer.parseInt(s.nextLine().trim());
-
-                String id = UUID.randomUUID().toString().substring(0, 8);
-
-                try {
-                    String insertQuery = "INSERT INTO users (ID, FirstName, LastName, Email, PhoneNumber, Password, Type) VALUES ('"
-                            + id + "', '" + fname + "', '" + lname + "', '" + em + "', '" + phone + "', '" + pass + "', " + type + ");";
-                    database.getStatement().executeUpdate(insertQuery);
+                if(!Project.PasswordSecurity.strong(pass)){System.out.println("Use a password with 12–128 characters.");continue;}
+                String id=UUID.randomUUID().toString().substring(0,8);
+                try (java.sql.PreparedStatement p=database.getConnection().prepareStatement("INSERT INTO users (ID,FirstName,LastName,Email,PhoneNumber,Password,Type) VALUES (?,?,?,?,?,?,0)")) {
+                    p.setString(1,id);p.setString(2,fname);p.setString(3,lname);p.setString(4,em);p.setString(5,phone);p.setString(6,Project.PasswordSecurity.hash(pass));p.executeUpdate();
                     System.out.println("Account created successfully! You can now login.");
                 } catch (SQLException e) {
                     e.printStackTrace();
@@ -117,7 +112,9 @@ public class Main {
 
             // Password retry loop
             while (true) {
-                if (foundUser.getpassword() != null && foundUser.getpassword().trim().equals(password)) {
+                Integer authenticatedRole;
+                try { authenticatedRole=Project.PasswordSecurity.login(database.getConnection(),email,password); } catch(SQLException ex){System.out.println("Authentication unavailable.");break;}
+                if (authenticatedRole != null && ((authenticatedRole==1)==(foundUser instanceof admin))) {
                     System.out.println("Welcome " + foundUser.getfname() + " " + foundUser.getlname() + "!");
                     foundUser.showList(database, s);
                     break;
